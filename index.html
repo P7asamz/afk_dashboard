@@ -3,990 +3,839 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>👾 AFK DASHBOARD - DARK MINIMAL MONITOR</title>
+    <title>AFK Monitor — Minimal</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Mitr:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
     
     <style>
-        :root { 
-            --bg-main: #09090b; 
-            --border-main: #a1a1aa; 
-            --card-bg: #121214; 
-            --text-muted: #71717a;
+        body {
+            background-color: #0a0a0c;
+            color: #e4e4e7;
+            font-family: 'Inter', 'Mitr', sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
+        .tabular { font-variant-numeric: tabular-nums; }
         
-        html { scroll-behavior: smooth; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
 
-        body { 
-            background-color: var(--bg-main); 
-            color: #e4e4e7; 
-            font-family: 'Mitr', sans-serif;
-            image-rendering: pixelated;
-            background-image: linear-gradient(rgba(24, 24, 27, 0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(24, 24, 27, 0.6) 1px, transparent 1px);
-            background-size: 20px 20px;
+        /* Card & States */
+        .bot-card {
+            background: #121215;
+            border: 1px solid #222226;
+            border-radius: 14px;
+            transition: border-color 0.2s, opacity 0.2s;
         }
+        .bot-card:hover { border-color: #3f3f46; }
+        .bot-card.near-death { border-color: rgba(239, 68, 68, 0.5); background: #161112; }
+        .bot-card.dead { opacity: 0.45; filter: grayscale(0.8); }
+        .bot-card.paused { opacity: 0.55; }
 
-        .pixel-font { font-family: 'Press Start 2P', cursive; }
-        
-        .cyber-header {
-            background: linear-gradient(135deg, #121214 0%, #18181b 100%);
-            border: 3px solid var(--border-main);
-            position: relative;
-            overflow: hidden;
-        }
-        .cyber-header::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; height: 2px;
-            background: linear-gradient(90deg, transparent, var(--border-main), transparent);
-            animation: scanline 7s linear infinite;
-        }
-
-        @keyframes scanline {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-
-        .pixel-box {
-            background: var(--card-bg);
-            border: 3px solid #27272a;
-        }
-
-        .pixel-card {
-            background: #121214;
-            border: 3px solid #202024;
-            box-shadow: 6px 6px 0px #000000;
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-        .pixel-card:hover {
-            border-color: var(--border-main);
-            transform: translateY(-2px);
-        }
-
-        .dead-card {
-            background: #000000 !important;
-            border: 3px solid #27272a !important;
-            box-shadow: 2px 2px 0px #18181b !important;
-            filter: grayscale(0.8);
-            opacity: 0.65;
-        }
-        
-        .pixel-btn {
-            background: #e4e4e7;
-            color: #09090b;
-            border: 3px solid #000000;
-            box-shadow: 0px 4px 0px #27272a;
-            font-family: 'Press Start 2P', cursive;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .pixel-btn:hover {
-            background: #a1a1aa;
-            box-shadow: 0px 4px 0px #52525b;
-        }
-        .pixel-btn:active {
-            transform: translateY(4px);
-            box-shadow: 0px 0px 0px #000000;
-        }
-
-        .pixel-btn-neon {
-            background: #18181b;
-            color: #a1a1aa;
-            border: 3px solid #a1a1aa;
-            box-shadow: 0px 4px 0px #3f3f46;
-            transition: all 0.2s ease;
-        }
-        .pixel-btn-neon:hover {
-            background: #a1a1aa;
-            color: #09090b;
-        }
-        
-        .rpg-bar-container { 
-            background: #000000; 
-            height: 16px; 
-            border: 2px solid #27272a;
-            padding: 1px;
-        }
-        .bar-energy { background: #b91c1c; }
-        .bar-brain { background: #52525b; }
-        .bar-dead { background: #18181b !important; }
-
-        .clickable { cursor: pointer; }
-
-        .expand-content { 
-            max-height: 0;
-            overflow: hidden; 
-            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease, opacity 0.3s ease; 
-            opacity: 0;
-        }
-        .expanded .expand-content { 
-            max-height: 1200px; 
-            padding-top: 1rem;
-            opacity: 1;
-        }
-
-        .emoji-btn { 
-            border: 3px solid transparent; 
-            background: #18181b;
-            transition: all 0.2s ease;
-        }
-        .emoji-btn:hover { border-color: #3f3f46; }
-        .emoji-btn.selected { 
-            border-color: var(--border-main); 
-            background: #e4e4e7;
-        }
-        
-        .star-active { color: #ccaf00; }
-
-        .cyber-slider {
-            -webkit-appearance: none;
-            width: 100%;
+        /* Smooth Progress Bar */
+        .progress-track {
+            background: #1e1e24;
             height: 6px;
-            background: #202024;
-            border: 1px solid #3f3f46;
-            outline: none;
-            border-radius: 3px;
-        }
-        .cyber-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            background: #a1a1aa;
-            border: 2px solid #000;
-            cursor: pointer;
-        }
-
-        .cyber-select {
-            background: #09090b;
-            color: #a1a1aa;
-            border: 1px solid #3f3f46;
-            padding: 0 8px;
-            height: 40px;
-            font-size: 9px;
-            outline: none;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .cyber-select:hover {
-            border-color: #a1a1aa;
-            color: #fff;
-        }
-
-        #bottomMasterAlert {
-            position: fixed;
-            bottom: 24px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 9999;
-            width: 100%;
-            max-width: 420px;
-            padding: 0 16px;
-            display: none; 
-            animation: slideUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        #deathWarningStack {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 10000;
-            width: calc(100% - 48px);
-            max-width: 440px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            pointer-events: none;
-        }
-        @media (max-width: 640px) {
-            #deathWarningStack {
-                left: 50%;
-                right: auto;
-                transform: translateX(-50%);
-            }
-        }
-
-        .toast-warn-card {
-            pointer-events: auto;
-            background: #09090b;
-            border: 4px solid #dc2626;
-            box-shadow: 6px 6px 0px #450a0a;
-            padding: 14px;
+            border-radius: 99px;
             overflow: hidden;
-            max-height: 54px;
-            transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
-            animation: slideUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        
-        .toast-warn-card:hover {
-            max-height: 150px;
-            box-shadow: 6px 6px 16px rgba(220, 38, 38, 0.5);
-        }
-
-        .toast-detail-zone {
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.2s ease, visibility 0.2s ease;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 2px dashed #450a0a;
-        }
-        .toast-warn-card:hover .toast-detail-zone {
-            opacity: 1;
-            visibility: visible;
-        }
-
-        @keyframes slideUp {
-            from { transform: translateY(50px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
-        .modal-bg {
-            backdrop-filter: blur(4px);
-            opacity: 0;
-            transition: opacity 0.2s ease;
-        }
-
-        .live-pulse { animation: pulse-gray 2.5s infinite; }
-        @keyframes pulse-gray {
-            0% { transform: scale(0.95); opacity: 0.4; }
-            70% { transform: scale(1); opacity: 0.9; }
-            100% { transform: scale(0.95); opacity: 0.4; }
-        }
-
-        @keyframes pulse-red-border {
-            0% { border-color: #b91c1c; box-shadow: 6px 6px 0px #450a0a; }
-            50% { border-color: #f87171; box-shadow: 6px 6px 8px rgba(185, 28, 28, 0.5); }
-            100% { border-color: #b91c1c; box-shadow: 6px 6px 0px #450a0a; }
-        }
-        .near-death-card {
-            background: #1a1010 !important;
-            animation: pulse-red-border 1.5s infinite !important;
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.4s ease;
         }
     </style>
 </head>
 <body class="p-4 md:p-8 min-h-screen">
 
-    <div class="max-w-7xl mx-auto space-y-6">
+    <div class="max-w-6xl mx-auto space-y-6">
         
-        <div class="cyber-header p-5 md:p-6 flex flex-col lg:flex-row justify-between items-center gap-6 rounded-none">
-            <div class="flex items-center gap-4 w-full lg:w-auto">
-                <div class="w-12 h-12 bg-[#a1a1aa] text-black flex items-center justify-center text-2xl font-bold">🤖</div>
-                <div>
-                    <div class="flex items-center gap-3">
-                        <h1 class="text-lg md:text-xl font-bold text-white pixel-font tracking-wider">AFK DASHBOARD</h1>
-                        <span class="flex h-2.5 w-2.5 relative">
-                            <span class="live-pulse absolute inline-flex h-full w-full rounded-full bg-[#a1a1aa] opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#a1a1aa]"></span>
-                        </span>
-                    </div>
-                    <p class="text-[9px] text-zinc-500 pixel-font mt-1.5 tracking-widest uppercase">Multi-Bot Status Control Unit</p>
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-zinc-800/80">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h1 class="text-lg font-semibold text-white tracking-tight">AFK Monitor</h1>
+                    <span class="text-[11px] text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded-md border border-zinc-800">Local DB</span>
                 </div>
+                <p class="text-xs text-zinc-500 mt-0.5">ติดตามสถานะพลังงาน สมอง และเวลาทำภารกิจ</p>
             </div>
 
-            <div class="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto justify-end">
-                <div class="flex items-center gap-3 bg-black/60 border border-zinc-800 px-3 py-2 w-full sm:w-auto min-w-[210px]">
-                    <span class="text-[8px] pixel-font text-zinc-500 whitespace-nowrap">GRID: <span id="colValue" class="text-[#a1a1aa]">1</span> COL</span>
-                    <input type="range" id="columnSlider" min="1" max="5" value="1" oninput="changeGridColumns(this.value)" class="cyber-slider">
-                </div>
-
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <select id="soundSelect" onchange="changeSoundSetting(this.value)" class="cyber-select pixel-font">
-                        <option value="retro-beep">🔊 RETRO SQUARE</option>
-                        <option value="cyber-ping">🔊 CYBER PING</option>
-                        <option value="alarm-siren">🚨 ALARM SIREN</option>
-                        <option value="coin-get">🪙 COIN GET!</option>
-                        <option value="heavy-warning">⚠️ HEAVY WARN</option>
-                        <option value="sub-sonar">⚓ SONAR PING</option>
-                        <option value="digital-chime">✨ DI-CHIME</option>
-                        <option value="level-up">🆙 LEVEL UP</option>
-                        <option value="laser-shoot">🔫 LASER BLAST</option>
-                        <option value="mech-click">⚙️ MECH CLICK</option>
-                    </select>
-
-                    <button onclick="toggleMute()" id="muteBtn" class="bg-zinc-900/90 border border-zinc-700 text-base p-2 w-10 h-10 flex items-center justify-center hover:border-[#a1a1aa] hover:text-[#a1a1aa] transition-colors duration-200 clickable" title="Toggle Sound">🔊</button>
-                    <button onclick="openMissionsOverview()" class="pixel-btn-neon text-[9px] h-10 px-4">📋 MISSIONS</button>
-                    <button onclick="openModal('addCharModal')" class="pixel-btn text-[9px] h-10 px-4">REGISTER</button>
-                </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button onclick="toggleMute()" id="muteBtn" class="h-9 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5 cursor-pointer" title="เปิด/ปิดเสียงแจ้งเตือน">
+                    🔊 <span class="hidden sm:inline">เสียง</span>
+                </button>
+                <button onclick="openMissionsOverview()" class="h-9 px-3.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition cursor-pointer">
+                    ภารกิจทั้งหมด
+                </button>
+                <button onclick="openModal('addCharModal')" class="h-9 px-4 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition cursor-pointer">
+                    + เพิ่มตัวละคร
+                </button>
             </div>
+        </header>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-20 border border-dashed border-zinc-800 rounded-2xl">
+            <p class="text-zinc-500 text-sm">ยังไม่มีข้อมูลตัวละครในระบบ</p>
+            <button onclick="openModal('addCharModal')" class="mt-3 text-xs text-white underline underline-offset-4 hover:text-zinc-300 cursor-pointer">
+                เพิ่มตัวละครแรกเลย
+            </button>
         </div>
 
-        <div class="grid gap-4 transition-all duration-300" id="charactersContainer"></div>
+        <!-- Grid Container (Responsive Auto-Grid) -->
+        <div id="charactersContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
     </div>
 
-    <div id="bottomMasterAlert">
-        <div class="p-3 bg-zinc-950 border-4 border-zinc-500 shadow-2xl">
-            <div class="flex items-center gap-2 mb-1">
-                <span class="text-xl animate-bounce">💥</span>
-                <p id="masterAlertTitle" class="text-[10px] text-zinc-400 font-bold pixel-font">0 MISSIONS COMPLETED!</p>
+    <!-- Toast / Notification Stack -->
+    <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal: All Missions Overview -->
+    <div id="overviewModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+        <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 w-full max-w-lg shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-semibold text-white">ภารกิจที่กำลังทำงานทั้งหมด</h3>
+                <button onclick="closeModal('overviewModal')" class="text-zinc-500 hover:text-white text-sm cursor-pointer">✕</button>
             </div>
-            <div id="masterAlertList" class="max-h-24 overflow-y-auto space-y-1 text-xs text-zinc-300 pl-6 border-t border-zinc-800/60 pt-1.5"></div>
+            <div id="overview_list" class="max-h-80 overflow-y-auto space-y-2 pr-1"></div>
         </div>
     </div>
 
-    <div id="deathWarningStack"></div>
-
-    <div id="overviewModal" class="hidden modal-bg fixed inset-0 bg-black/80 flex justify-center items-center p-4 z-50">
-        <div class="pixel-box p-6 w-full max-w-xl bg-[#121214]">
-            <h3 class="text-xs font-bold text-[#a1a1aa] pixel-font mb-4">▶ ALL LIVE MISSIONS (DETAILED SECONDS)</h3>
-            <div class="max-h-96 overflow-y-auto space-y-2 pr-2 border-2 border-dashed border-zinc-800 p-2 bg-black/40" id="overview_list"></div>
-            <div class="mt-6 flex justify-end">
-                <button onclick="closeModal('overviewModal')" class="pixel-btn text-xs py-2 px-6">CLOSE</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="addCharModal" class="hidden modal-bg fixed inset-0 bg-black/80 flex justify-center items-center p-4 z-50">
-        <div class="pixel-box p-6 w-full max-w-md bg-[#121214]">
-            <h3 class="text-xs font-bold text-white pixel-font mb-4">▶ NEW UNIT</h3>
-            <div class="space-y-4">
-                <label class="block text-[10px] text-zinc-400 pixel-font">AVATAR SELECTION</label>
-                <div class="grid grid-cols-5 gap-2 p-2 bg-black/40 border-2 border-zinc-800" id="add_emoji_pool"></div>
+    <!-- Modal: Add Character -->
+    <div id="addCharModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+        <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl space-y-4">
+            <h3 class="text-sm font-semibold text-white">เพิ่มตัวละครใหม่</h3>
+            
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">เลือกไอคอน</label>
+                <div class="grid grid-cols-5 gap-1.5 p-2 bg-zinc-950 rounded-xl border border-zinc-800/80" id="add_emoji_pool"></div>
                 <input type="hidden" id="add_char_emoji" value="🐬">
-                <input type="text" id="add_char_name" class="w-full bg-black text-white border-2 border-zinc-800 p-3 text-sm font-bold outline-none focus:border-[#a1a1aa] transition-colors" placeholder="UNIT NAME...">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[9px] text-zinc-500 pixel-font mb-1">START ENERGY</label>
-                        <input type="number" id="add_food" value="100" class="w-full bg-black text-white border-2 border-zinc-800 p-2 text-center text-sm font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-[9px] text-zinc-500 pixel-font mb-1">START BRAIN</label>
-                        <input type="number" id="add_brain" value="0" class="w-full bg-black text-white border-2 border-zinc-800 p-2 text-center text-sm font-bold">
-                    </div>
+            </div>
+
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">ชื่อตัวละคร</label>
+                <input type="text" id="add_char_name" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-zinc-500" placeholder="เช่น Bot 01">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1.5">พลังงานเริ่มต้น (%)</label>
+                    <input type="number" id="add_food" value="100" min="0" max="100" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm text-center outline-none focus:border-zinc-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1.5">สมองเริ่มต้น (%)</label>
+                    <input type="number" id="add_brain" value="0" min="0" max="100" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm text-center outline-none focus:border-zinc-500">
                 </div>
             </div>
-            <div class="flex gap-4 mt-6">
-                <button onclick="closeModal('addCharModal')" class="flex-1 bg-zinc-800 text-white py-2 font-bold text-xs hover:bg-zinc-700 transition-colors">CANCEL</button>
-                <button onclick="submitAddCharacter()" class="flex-1 pixel-btn text-xs py-2">CONFIRM</button>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeModal('addCharModal')" class="flex-1 py-2 rounded-lg bg-zinc-900 text-zinc-300 text-xs font-medium hover:bg-zinc-800 cursor-pointer">ยกเลิก</button>
+                <button onclick="submitAddCharacter()" class="flex-1 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 cursor-pointer">บันทึก</button>
             </div>
         </div>
     </div>
 
-    <div id="editModal" class="hidden modal-bg fixed inset-0 bg-black/80 flex justify-center items-center p-4 z-50">
-        <div class="pixel-box p-6 w-full max-w-md bg-[#121214]">
-            <h3 class="text-xs font-bold text-white pixel-font mb-4">▶ EDIT PROFILE</h3>
+    <!-- Modal: Edit Character -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+        <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl space-y-4">
+            <h3 class="text-sm font-semibold text-white">แก้ไขข้อมูลตัวละคร</h3>
             <input type="hidden" id="edit_old_id">
-            <div class="space-y-4">
-                <div class="grid grid-cols-5 gap-2 p-2 bg-black/40 border-2 border-zinc-800" id="edit_emoji_pool"></div>
+            
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">ไอคอน</label>
+                <div class="grid grid-cols-5 gap-1.5 p-2 bg-zinc-950 rounded-xl border border-zinc-800/80" id="edit_emoji_pool"></div>
                 <input type="hidden" id="edit_char_emoji">
-                <input type="text" id="edit_char_name" class="w-full bg-black text-white border-2 border-zinc-800 p-3 text-sm font-bold outline-none focus:border-[#a1a1aa] transition-colors">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[9px] text-zinc-500 pixel-font mb-1">ENERGY</label>
-                        <input type="number" step="0.1" id="edit_food" class="w-full bg-black text-white border-2 border-zinc-800 p-2 text-center text-sm font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-[9px] text-zinc-500 pixel-font mb-1">BRAIN</label>
-                        <input type="number" step="0.1" id="edit_brain" class="w-full bg-black text-white border-2 border-zinc-800 p-2 text-center text-sm font-bold">
-                    </div>
+            </div>
+
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">ชื่อตัวละคร</label>
+                <input type="text" id="edit_char_name" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-zinc-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1.5">พลังงาน (%)</label>
+                    <input type="number" step="0.1" id="edit_food" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm text-center outline-none focus:border-zinc-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1.5">สมอง (%)</label>
+                    <input type="number" step="0.1" id="edit_brain" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm text-center outline-none focus:border-zinc-500">
                 </div>
             </div>
-            <div class="flex gap-4 mt-6">
-                <button onclick="closeModal('editModal')" class="flex-1 bg-zinc-800 text-white py-2 font-bold text-xs hover:bg-zinc-700 transition-colors">CANCEL</button>
-                <button onclick="submitEditStatus()" class="flex-1 pixel-btn text-xs py-2">UPDATE</button>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeModal('editModal')" class="flex-1 py-2 rounded-lg bg-zinc-900 text-zinc-300 text-xs font-medium hover:bg-zinc-800 cursor-pointer">ยกเลิก</button>
+                <button onclick="submitEditStatus()" class="flex-1 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 cursor-pointer">อัปเดต</button>
             </div>
         </div>
     </div>
 
-    <div id="afkModal" class="hidden modal-bg fixed inset-0 bg-black/80 flex justify-center items-center p-4 z-50">
-        <div class="pixel-box p-6 w-full max-w-sm bg-[#121214]">
-            <h3 class="text-xs font-bold text-white pixel-font mb-4">▶ ADD MISSION</h3>
-            <input type="hidden" id="afk_char_name">
-            <div class="space-y-4">
-                <input type="text" id="afk_task_name" class="w-full bg-black text-white border-2 border-zinc-800 p-3 text-sm outline-none focus:border-[#a1a1aa] transition-colors" placeholder="MISSION NAME...">
-                <input type="number" id="afk_minutes" class="w-full bg-black text-white border-2 border-zinc-800 p-3 text-sm outline-none focus:border-[#a1a1aa] transition-colors" placeholder="MINUTES...">
+    <!-- Modal: Add Mission -->
+    <div id="afkModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+        <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 w-full max-w-xs shadow-2xl space-y-4">
+            <h3 class="text-sm font-semibold text-white">เพิ่มภารกิจ AFK</h3>
+            <input type="hidden" id="afk_char_id">
+            
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">ชื่อภารกิจ</label>
+                <input type="text" id="afk_task_name" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-zinc-500" placeholder="เช่น ฟาร์มของ, คราฟต์">
             </div>
-            <div class="flex gap-4 mt-6">
-                <button onclick="closeModal('afkModal')" class="flex-1 bg-zinc-800 text-white py-2 font-bold text-xs hover:bg-zinc-700 transition-colors">CLOSE</button>
-                <button onclick="submitAFK()" class="flex-1 pixel-btn text-xs py-2">START</button>
+
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">เวลา (นาที)</label>
+                <input type="number" id="afk_minutes" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-zinc-500" placeholder="30">
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeModal('afkModal')" class="flex-1 py-2 rounded-lg bg-zinc-900 text-zinc-300 text-xs font-medium hover:bg-zinc-800 cursor-pointer">ปิด</button>
+                <button onclick="submitAFK()" class="flex-1 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 cursor-pointer">เริ่มจับเวลา</button>
             </div>
         </div>
     </div>
 
-    <div id="editMissionModal" class="hidden modal-bg fixed inset-0 bg-black/80 flex justify-center items-center p-4 z-50">
-        <div class="pixel-box p-6 w-full max-w-sm bg-[#121214]">
-            <h3 class="text-xs font-bold text-white pixel-font mb-4">▶ EDIT MISSION DETAILS</h3>
+    <!-- Modal: Edit Mission -->
+    <div id="editMissionModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+        <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 w-full max-w-xs shadow-2xl space-y-4">
+            <h3 class="text-sm font-semibold text-white">แก้ไขภารกิจ</h3>
             <input type="hidden" id="edit_m_char_id">
             <input type="hidden" id="edit_m_timer_id">
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-[9px] text-zinc-500 pixel-font mb-1">MISSION NAME</label>
-                    <input type="text" id="edit_m_task_name" class="w-full bg-black text-white border-2 border-zinc-800 p-3 text-sm outline-none focus:border-[#a1a1aa] transition-colors">
-                </div>
-                <div>
-                    <label class="block text-[9px] text-zinc-500 pixel-font mb-1">REMAINING TIME (MINUTES)</label>
-                    <input type="number" id="edit_m_minutes" class="w-full bg-black text-white border-2 border-zinc-800 p-3 text-sm outline-none focus:border-[#a1a1aa] transition-colors">
-                </div>
+            
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">ชื่อภารกิจ</label>
+                <input type="text" id="edit_m_task_name" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-zinc-500">
             </div>
-            <div class="flex gap-4 mt-6">
-                <button onclick="closeModal('editMissionModal')" class="flex-1 bg-zinc-800 text-white py-2 font-bold text-xs hover:bg-zinc-700 transition-colors">CANCEL</button>
-                <button onclick="submitEditMission()" class="flex-1 pixel-btn text-xs py-2">SAVE CHANGES</button>
+
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">เวลาที่เหลือ (นาที)</label>
+                <input type="number" id="edit_m_minutes" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-zinc-500">
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeModal('editMissionModal')" class="flex-1 py-2 rounded-lg bg-zinc-900 text-zinc-300 text-xs font-medium hover:bg-zinc-800 cursor-pointer">ยกเลิก</button>
+                <button onclick="submitEditMission()" class="flex-1 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 cursor-pointer">บันทึก</button>
             </div>
         </div>
     </div>
 
     <script>
-        const SUPABASE_URL = "https://fupvihpfjstxqqcrmmmd.supabase.co"; 
-        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ1cHZpaHBmanN0eHFxY3JtbW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4ODU3NDksImV4cCI6MjA5NTQ2MTc0OX0.9uRBUPwDFlPB7cxpsi-HQeaiym5cjAU4u4uzUAFjYJU";
-        const FOOD_DECAY = 100 / (2 * 60 * 60); 
-        const BRAIN_GROW = 100 / (2.5 * 60 * 60);
-        const EMOJIS = ["🐬", "🐳", "🐋", "🦈", "🐙", "🐚", "🦀", "🦞", "🦐", "🐠", "🐡", "🐢", "🦦", "🐧", "⛵"];
+        // --- Config & Constants ---
+        const STORAGE_KEY = 'afk_monitor_local_db_v1';
+        const FOOD_DECAY = 100 / (2 * 60 * 60);    // หมดใน 2 ชม.
+        const BRAIN_GROW = 100 / (2.5 * 60 * 60);  // เต็มใน 2.5 ชม.
+        const EMOJIS = ["🐬", "🐳", "🦈", "🐙", "🦀", "🦞", "🐠", "🐢", "🦦", "🐧", "🤖", "👾", "⚡", "🔥", "💎"];
 
-        let supabaseClient;
-        let cachedCharacters = {};
-        let expandedStates = {};
-        let currentCols = 1; 
-        let isMuted = false; 
-        let selectedSound = "retro-beep"; 
-        let completedMissionsTracker = {}; 
-        let deathWarnedUnits = {}; 
-        let globalLapModes = {}; 
+        // --- App State ---
+        let characters = {};
+        let isMuted = localStorage.getItem('afk_muted') === 'true';
+        let notifiedMissions = new Set();
+        let notifiedDeath = new Set();
 
-        function formatTimeWithSeconds(totalSeconds) {
-            if (totalSeconds <= 0) return 'SUCCESS';
-            const hrs = Math.floor(totalSeconds / 3600);
-            const mins = Math.floor((totalSeconds % 3600) / 60);
-            const secs = Math.floor(totalSeconds % 60);
-            if (hrs > 0) return `${hrs}H ${mins}M ${secs}S`;
-            return `${mins}M ${secs}S`;
-        }
-
-        function formatDigitalTime(totalSeconds) {
-            const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-            const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-            const secs = String(Math.floor(totalSeconds % 60)).padStart(2, '0');
-            return `${hrs}:${mins}:${secs}`;
-        }
-
-        function playBeepSound(specificCharId = null) {
-            if (isMuted) return; 
-            if (specificCharId && localStorage.getItem(`afk_mute_${specificCharId}`) === 'true') return;
-
+        // --- Local Database Layer ---
+        function loadDB() {
             try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                switch(selectedSound) {
-                    case "retro-beep": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'square'; osc.frequency.setValueAtTime(659.25, audioCtx.currentTime); 
-                        gain.gain.setValueAtTime(0.08, audioCtx.currentTime); osc.connect(gain); gain.connect(audioCtx.destination);
-                        osc.start(); osc.stop(audioCtx.currentTime + 0.12); break;
-                    }
-                    case "cyber-ping": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'sine'; osc.frequency.setValueAtTime(1500, audioCtx.currentTime);
-                        osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.3);
-                        gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-                        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.3); break;
-                    }
-                    case "alarm-siren": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-                        osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.15); osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.3);
-                        gain.gain.setValueAtTime(0.06, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-                        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.35); break;
-                    }
-                    case "coin-get": {
-                        const osc1 = audioCtx.createOscillator(); const osc2 = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc1.type = 'square'; osc2.type = 'square'; osc1.frequency.setValueAtTime(987.77, audioCtx.currentTime); osc2.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.08); 
-                        gain.gain.setValueAtTime(0.05, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-                        osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination); osc1.start(); osc1.stop(audioCtx.currentTime + 0.08); osc2.start(audioCtx.currentTime + 0.08); osc2.stop(audioCtx.currentTime + 0.3); break;
-                    }
-                    case "heavy-warning": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'triangle'; osc.frequency.setValueAtTime(120, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(70, audioCtx.currentTime + 0.4);
-                        gain.gain.setValueAtTime(0.25, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-                        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.45); break;
-                    }
-                    case "sub-sonar": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'sine'; osc.frequency.setValueAtTime(2200, audioCtx.currentTime); gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-                        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7); osc.connect(gain); gain.connect(audioCtx.destination);
-                        osc.start(); osc.stop(audioCtx.currentTime + 0.7); break;
-                    }
-                    case "digital-chime": {
-                        const now = audioCtx.currentTime;
-                        [587.33, 880, 1174.66].forEach((f, i) => {
-                            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                            osc.type = 'sine'; osc.frequency.setValueAtTime(f, now + (i * 0.04)); gain.gain.setValueAtTime(0.04, now + (i * 0.04));
-                            gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.04) + 0.2); osc.connect(gain); gain.connect(audioCtx.destination);
-                            osc.start(now + (i * 0.04)); osc.stop(now + (i * 0.04) + 0.2);
-                        }); break;
-                    }
-                    case "level-up": {
-                        const now = audioCtx.currentTime; const notes = [523.25, 659.25, 783.99, 1046.50]; 
-                        notes.forEach((freq, idx) => {
-                            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                            osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + (idx * 0.06)); gain.gain.setValueAtTime(0.06, now + (idx * 0.06));
-                            gain.gain.linearRampToValueAtTime(0.001, now + (idx * 0.06) + 0.1); osc.connect(gain); gain.connect(audioCtx.destination);
-                            osc.start(now + (idx * 0.06)); osc.stop(now + (idx * 0.06) + 0.1);
-                        }); break;
-                    }
-                    case "laser-shoot": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1800, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.2);
-                        gain.gain.setValueAtTime(0.05, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-                        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.2); break;
-                    }
-                    case "mech-click": {
-                        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                        osc.type = 'triangle'; osc.frequency.setValueAtTime(150, audioCtx.currentTime); osc.frequency.setValueAtTime(300, audioCtx.currentTime + 0.02);
-                        gain.gain.setValueAtTime(0.15, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-                        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.05); break;
-                    }
-                }
-            } catch(e) {}
+                const raw = localStorage.getItem(STORAGE_KEY);
+                characters = raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                characters = {};
+            }
         }
 
-        function changeSoundSetting(val) {
-            selectedSound = val; localStorage.setItem('afk_selected_sound', val); playBeepSound(); 
+        function saveDB() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(characters));
         }
 
-        function showBottomWarning(charId, charName, emoji, initialSec) {
-            const stack = document.getElementById('deathWarningStack'); if (!stack || document.getElementById(`toast_warn_${charId}`)) return;
-            const toastHTML = `
-                <div id="toast_warn_${charId}" class="toast-warn-card flex flex-col justify-start">
-                    <div class="flex justify-between items-center w-full">
-                        <div class="flex items-center gap-2"><span class="text-sm text-red-500 font-bold pixel-font tracking-wide animate-pulse">🚨 CRITICAL WARNING</span></div>
-                        <button onclick="this.parentElement.parentElement.remove()" class="text-zinc-500 hover:text-white font-bold text-xs px-1 cursor-pointer transition-colors">✕</button>
-                    </div>
-                    <div class="toast-detail-zone flex items-center gap-4">
-                        <span class="text-3xl animate-bounce flex-shrink-0">${emoji}</span>
-                        <div>
-                            <p class="text-sm text-zinc-100 font-bold">[ ${charName} ] พลังงานใกล้หมดแล้ว!</p>
-                            <p id="toast_clock_${charId}" class="text-xs text-red-400 font-mono font-bold mt-1">เวลาที่เหลือ: ${formatDigitalTime(initialSec)}</p>
-                        </div>
-                    </div>
-                </div>`;
-            stack.insertAdjacentHTML('beforeend', toastHTML);
-        }
-
-        function removeBottomWarning(charId) { const el = document.getElementById(`toast_warn_${charId}`); if (el) el.remove(); }
-
+        // --- Initialization ---
         window.addEventListener('DOMContentLoaded', () => {
-            supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-            const savedCols = localStorage.getItem('afk_display_cols');
-            if(savedCols) { currentCols = parseInt(savedCols); document.getElementById('columnSlider').value = currentCols; }
-            changeGridColumns(currentCols);
-
-            if (localStorage.getItem('afk_is_muted') === 'true') { isMuted = true; document.getElementById('muteBtn').innerText = '🔇'; }
-            const savedSound = localStorage.getItem('afk_selected_sound'); if (savedSound) { selectedSound = savedSound; document.getElementById('soundSelect').value = savedSound; }
-
-            fetchData(); buildEmojiPools(); setInterval(tick, 1000);
+            loadDB();
+            updateMuteUI();
+            buildEmojiPools();
+            renderCards();
+            setInterval(tick, 1000);
         });
 
-        function toggleMute() { isMuted = !isMuted; localStorage.setItem('afk_is_muted', isMuted); document.getElementById('muteBtn').innerText = isMuted ? '🔇' : '🔊'; }
-
-        function toggleCharMute(id) {
-            const newMuteState = !(localStorage.getItem(`afk_mute_${id}`) === 'true'); localStorage.setItem(`afk_mute_${id}`, newMuteState);
-            const btn = document.getElementById(`char_mute_btn_${id}`);
-            if (btn) {
-                btn.innerText = newMuteState ? '🔇' : '🔊';
-                if (newMuteState) { btn.classList.add('border-red-900', 'text-red-500'); btn.classList.remove('border-zinc-700', 'text-zinc-400'); }
-                else { btn.classList.remove('border-red-900', 'text-red-500'); btn.classList.add('border-zinc-700', 'text-zinc-400'); }
-            }
-        }
-
-        function changeGridColumns(val) {
-            currentCols = parseInt(val); document.getElementById('colValue').innerText = currentCols; localStorage.setItem('afk_display_cols', currentCols);
-            const container = document.getElementById('charactersContainer');
-            if(container) { container.style.display = 'grid'; container.style.gridTemplateColumns = `repeat(${currentCols}, minmax(0, 1fr))`; }
-        }
-
-        function getLocalStars() { const stars = localStorage.getItem('afk_stars'); return stars ? JSON.parse(stars) : {}; }
-        function saveLocalStar(id, state) { const stars = getLocalStars(); stars[id] = state; localStorage.setItem('afk_stars', JSON.stringify(stars)); }
-
-        async function fetchData() {
-            const { data } = await supabaseClient.from('afk_characters').select('*');
-            if(data) {
-                const localStars = getLocalStars();
-                data.forEach(d => {
-                    // ดึงค่า Laps จาก LocalStorage (ถ้าไม่มีในเครื่อง ให้ดึงค่าเริ่มต้นของ Database มาใส่แทน)
-                    const savedLocalLaps = localStorage.getItem(`afk_laps_${d.id}`);
-                    const finalLaps = savedLocalLaps !== null ? parseInt(savedLocalLaps) : (d.laps || 0);
-
-                    cachedCharacters[d.id] = { ...d, timers: d.timers || [], laps: finalLaps, is_starred: localStars[d.id] || false };
-                    if (expandedStates[d.id] === undefined) expandedStates[d.id] = true;
-                    if (globalLapModes[d.id] === undefined) globalLapModes[d.id] = 'plus'; 
+        // --- Sound & Notification ---
+        function playChime() {
+            if (isMuted) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                [587.33, 880].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                    gain.gain.setValueAtTime(0.08, now + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.08);
+                    osc.stop(now + i * 0.08 + 0.25);
                 });
-                renderStructure();
+            } catch (e) {}
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            localStorage.setItem('afk_muted', isMuted);
+            updateMuteUI();
+        }
+
+        function updateMuteUI() {
+            const btn = document.getElementById('muteBtn');
+            btn.innerHTML = isMuted ? '🔇 <span class="hidden sm:inline">ปิดเสียง</span>' : '🔊 <span class="hidden sm:inline">เสียง</span>';
+            btn.classList.toggle('text-zinc-500', isMuted);
+        }
+
+        function showToast(id, title, subtitle, isDanger = false) {
+            const stack = document.getElementById('toastStack');
+            if (document.getElementById(`toast_${id}`)) return;
+
+            const borderClass = isDanger ? 'border-red-500/50 bg-[#181112]' : 'border-zinc-700 bg-[#141418]';
+            const titleColor = isDanger ? 'text-red-400' : 'text-emerald-400';
+
+            const html = `
+                <div id="toast_${id}" class="pointer-events-auto p-3.5 rounded-xl border ${borderClass} shadow-xl flex justify-between items-start gap-3 transition-all">
+                    <div>
+                        <p class="text-xs font-semibold ${titleColor}">${title}</p>
+                        <p class="text-xs text-zinc-300 mt-0.5">${subtitle}</p>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="text-zinc-500 hover:text-white text-xs cursor-pointer">✕</button>
+                </div>`;
+            stack.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeToast(id) {
+            const el = document.getElementById(`toast_${id}`);
+            if (el) el.remove();
+        }
+
+        // --- Time Helpers ---
+        function formatDigital(sec) {
+            if (sec <= 0) return '00:00:00';
+            const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+            const s = String(Math.floor(sec % 60)).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function formatShortTime(sec) {
+            if (sec <= 0) return 'เสร็จแล้ว';
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = Math.floor(sec % 60);
+            if (h > 0) return `${h}ชม. ${m}น.`;
+            if (m > 0) return `${m}น. ${s}วิ.`;
+            return `${s}วิ.`;
+        }
+
+        function getSecondsLeft(char) {
+            if (char.is_paused) return Infinity;
+            const elapsed = (Date.now() / 1000) - char.status_updated_at;
+            const food = Math.max(0, char.food_base - elapsed * FOOD_DECAY);
+            return food <= 0 ? 0 : food / FOOD_DECAY;
+        }
+
+        // --- Render Main Structure ---
+        function renderCards() {
+            const container = document.getElementById('charactersContainer');
+            const emptyState = document.getElementById('emptyState');
+            const list = Object.values(characters);
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
             }
-            supabaseClient.channel('db').on('postgres_changes', {event:'*', schema:'public', table:'afk_characters'}, payload => {
-                if(payload.eventType === 'DELETE') {
-                    for (let key in completedMissionsTracker) { if (key.startsWith(payload.old.id + "_")) delete completedMissionsTracker[key]; }
-                    delete cachedCharacters[payload.old.id]; delete deathWarnedUnits[payload.old.id]; removeBottomWarning(payload.old.id);
-                } else {
-                    const localStars = getLocalStars(); const nextTimerIds = (payload.new.timers || []).map(t => t.id);
-                    for (let key in completedMissionsTracker) { if (key.startsWith(payload.new.id + "_")) { const tId = key.split('_')[1]; if (!nextTimerIds.includes(tId)) delete completedMissionsTracker[key]; } }
-                    if (cachedCharacters[payload.new.id] && payload.new.food_base > cachedCharacters[payload.new.id].food_base) { delete deathWarnedUnits[payload.new.id]; removeBottomWarning(payload.new.id); }
+            emptyState.classList.add('hidden');
+
+            // Sort: Active & Low HP first -> Paused -> Dead
+            list.sort((a, b) => {
+                const aDead = getSecondsLeft(a) === 0;
+                const bDead = getSecondsLeft(b) === 0;
+                if (aDead !== bDead) return aDead ? 1 : -1;
+                if (a.is_paused !== b.is_paused) return a.is_paused ? 1 : -1;
+                return getSecondsLeft(a) - getSecondsLeft(b);
+            });
+
+            container.innerHTML = list.map(char => {
+                const id = char.id;
+                const isPaused = char.is_paused;
+                const laps = char.laps || 0;
+
+                return `
+                <div id="card_${id}" class="bot-card p-4 flex flex-col justify-between gap-4 ${isPaused ? 'paused' : ''}">
                     
-                    // ป้องกันการทับซ้อนของข้อมูล Realtime สำหรับตัวแปร Laps ฝั่ง Local
-                    const savedLocalLaps = localStorage.getItem(`afk_laps_${payload.new.id}`);
-                    const finalLaps = savedLocalLaps !== null ? parseInt(savedLocalLaps) : (payload.new.laps || 0);
+                    <!-- Top Row: Info & Controls -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button onclick="openEditModal('${id}')" class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-xl hover:border-zinc-600 transition shrink-0 cursor-pointer" title="คลิกเพื่อแก้ไข">
+                                ${char.emoji}
+                            </button>
+                            <div class="min-w-0">
+                                <h2 class="text-sm font-semibold text-white truncate">${char.char_display_name}</h2>
+                                <p id="death_timer_${id}" class="text-xs text-zinc-400 tabular mt-0.5">กำลังคำนวณ...</p>
+                            </div>
+                        </div>
 
-                    cachedCharacters[payload.new.id] = { ...payload.new, timers: payload.new.timers || [], laps: finalLaps, is_starred: localStars[payload.new.id] || false };
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-1 shrink-0">
+                            <!-- Lap Counter -->
+                            <div class="flex items-center bg-zinc-950 border border-zinc-800 rounded-lg h-7 text-xs tabular overflow-hidden mr-1">
+                                <button onclick="changeLap('${id}', -1)" class="px-2 h-full text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer">-</button>
+                                <span id="lap_val_${id}" class="px-1.5 font-medium text-zinc-200">${laps}</span>
+                                <button onclick="changeLap('${id}', 1)" class="px-2 h-full text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer">+</button>
+                            </div>
+
+                            <button onclick="togglePause('${id}')" class="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800 flex items-center justify-center cursor-pointer" title="${isPaused ? 'เล่นต่อ' : 'หยุดชั่วคราว'}">
+                                ${isPaused ? '▶' : '⏸'}
+                            </button>
+                            <button onclick="deleteChar('${id}')" class="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-500 hover:text-red-400 hover:border-red-900/50 flex items-center justify-center cursor-pointer" title="ลบตัวละคร">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bars: Energy & Brain -->
+                    <div class="space-y-2.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/60">
+                        <!-- Energy -->
+                        <div onclick="quickResetFood('${id}')" class="cursor-pointer group" title="คลิกเพื่อรีเซ็ตพลังงานเป็น 100%">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-zinc-400 group-hover:text-white transition">พลังงาน <span class="text-[10px] text-zinc-600">(คลิกรีเซ็ต)</span></span>
+                                <span id="tf_${id}" class="font-medium text-rose-400 tabular">0%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="bf_${id}" class="progress-fill bg-rose-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Brain -->
+                        <div onclick="quickResetBrain('${id}')" class="cursor-pointer group" title="คลิกเพื่อรีเซ็ตสมองเป็น 0%">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-zinc-400 group-hover:text-white transition">สมอง <span class="text-[10px] text-zinc-600">(คลิกรีเซ็ต)</span></span>
+                                <span id="tb_${id}" class="font-medium text-sky-400 tabular">0%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="bb_${id}" class="progress-fill bg-sky-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Missions Section -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[11px] font-medium text-zinc-500">ภารกิจ AFK</span>
+                            <button onclick="openAFKModal('${id}')" class="text-[11px] text-zinc-300 hover:text-white bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md transition cursor-pointer">
+                                + เพิ่มเวลา
+                            </button>
+                        </div>
+                        <div id="timers_${id}" class="space-y-1.5"></div>
+                    </div>
+
+                </div>`;
+            }).join('');
+
+            tick(); // อัปเดตตัวเลขทันทีหลัง render
+        }
+
+        // --- Live Tick Loop (Every 1 Second) ---
+        function tick() {
+            const now = Date.now() / 1000;
+            let playAlert = false;
+
+            for (const id in characters) {
+                const char = characters[id];
+                let f = char.food_base;
+                let b = char.brain_base;
+
+                if (!char.is_paused) {
+                    const elapsed = now - char.status_updated_at;
+                    f = Math.max(0, f - elapsed * FOOD_DECAY);
+                    b = Math.min(100, b + elapsed * BRAIN_GROW);
                 }
-                renderStructure(); updateMasterPopupDOM();
-            }).subscribe();
-        }
 
-        function toggleExpand(id) { expandedStates[id] = !expandedStates[id]; renderStructure(); }
-        function toggleStar(id) { const newState = !cachedCharacters[id].is_starred; cachedCharacters[id].is_starred = newState; saveLocalStar(id, newState); renderStructure(); }
+                const elCard = document.getElementById(`card_${id}`);
+                const elDeath = document.getElementById(`death_timer_${id}`);
+                if (!elCard || !elDeath) continue;
 
-        function getSecondsUntilDeath(char) {
-            if (char.is_paused) return Infinity; const now = Date.now() / 1000; const elapsed = now - char.status_updated_at;
-            const currentFood = Math.max(0, char.food_base - (elapsed * FOOD_DECAY)); if (currentFood <= 0) return 0; return currentFood / FOOD_DECAY;
-        }
+                // Update Status & Death Countdown
+                if (char.is_paused) {
+                    elDeath.innerText = 'หยุดชั่วคราว';
+                    elDeath.className = 'text-xs text-zinc-500 mt-0.5';
+                    elCard.classList.remove('near-death', 'dead');
+                } else if (f <= 0) {
+                    elDeath.innerText = 'พลังงานหมด (0%)';
+                    elDeath.className = 'text-xs text-zinc-500 mt-0.5';
+                    elCard.classList.remove('near-death');
+                    elCard.classList.add('dead');
+                    removeToast(`death_${id}`);
+                } else {
+                    const remSec = f / FOOD_DECAY;
+                    elDeath.innerText = `อยู่ได้อีก ${formatDigital(remSec)}`;
 
-        function toggleLapMode(id, event) {
-            if(event) event.stopPropagation();
-            globalLapModes[id] = globalLapModes[id] === 'plus' ? 'minus' : 'plus';
-            const modeIndicator = document.getElementById(`lap_mode_${id}`);
-            if(modeIndicator) {
-                modeIndicator.innerText = globalLapModes[id] === 'plus' ? '+' : '-';
-                modeIndicator.className = globalLapModes[id] === 'plus' ? "text-green-400 font-bold" : "text-red-400 font-bold";
+                    if (remSec <= 300) { // เตือนเมื่อเหลือน้อยกว่า 5 นาที
+                        elDeath.className = 'text-xs text-red-400 font-medium tabular mt-0.5';
+                        elCard.classList.add('near-death');
+                        elCard.classList.remove('dead');
+
+                        if (!notifiedDeath.has(id)) {
+                            notifiedDeath.add(id);
+                            playAlert = true;
+                            showToast(`death_${id}`, `⚠️ พลังงานใกล้หมด`, `${char.emoji} ${char.char_display_name} เหลือเวลาไม่ถึง 5 นาที`, true);
+                        }
+                    } else {
+                        elDeath.className = 'text-xs text-zinc-400 tabular mt-0.5';
+                        elCard.classList.remove('near-death', 'dead');
+                    }
+                }
+
+                // Update Bars
+                document.getElementById(`bf_${id}`).style.width = `${f}%`;
+                document.getElementById(`tf_${id}`).innerText = `${f.toFixed(1)}%`;
+                document.getElementById(`bb_${id}`).style.width = `${b}%`;
+                document.getElementById(`tb_${id}`).innerText = `${b.toFixed(1)}%`;
+
+                // Update Timers
+                const tContainer = document.getElementById(`timers_${id}`);
+                if (char.timers && char.timers.length > 0) {
+                    tContainer.innerHTML = char.timers.map(t => {
+                        let timeText = '';
+                        let isDone = false;
+
+                        if (char.is_paused) {
+                            timeText = 'หยุดพัก';
+                        } else {
+                            const left = t.target_time - now;
+                            if (left <= 0) {
+                                timeText = 'เสร็จสิ้น';
+                                isDone = true;
+                                const key = `${id}_${t.id}`;
+                                if (!notifiedMissions.has(key)) {
+                                    notifiedMissions.add(key);
+                                    playAlert = true;
+                                    showToast(`m_${key}`, `✅ ภารกิจสำเร็จ`, `${char.emoji} ${char.char_display_name} — ${t.item_name}`);
+                                }
+                            } else {
+                                timeText = formatShortTime(left);
+                            }
+                        }
+
+                        return `
+                        <div onclick="openEditMissionModal('${id}', '${t.id}', event)" class="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-zinc-950 border ${isDone ? 'border-emerald-500/40 bg-emerald-950/10' : 'border-zinc-800/80'} hover:border-zinc-600 transition cursor-pointer">
+                            <span class="text-xs text-zinc-300 truncate pr-2">${t.item_name}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[11px] font-medium tabular ${isDone ? 'text-emerald-400' : 'text-zinc-400'}">${timeText}</span>
+                                <button onclick="event.stopPropagation(); deleteActivity('${id}', '${t.id}')" class="text-zinc-600 hover:text-zinc-300 text-xs px-0.5 cursor-pointer">✕</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+                } else {
+                    tContainer.innerHTML = `<p class="text-[11px] text-zinc-600 py-1">ไม่มีภารกิจ</p>`;
+                }
             }
+
+            if (playAlert) playChime();
+            updateMissionsOverviewLive();
         }
 
-        async function executeLapClick(id) {
-            const char = cachedCharacters[id]; if (!char) return;
-            const currentMode = globalLapModes[id] || 'plus';
-            let currentLaps = char.laps || 0;
-            
-            let nextLaps = currentMode === 'plus' ? currentLaps + 1 : currentLaps - 1;
-            if(nextLaps < 0) nextLaps = 0;
+        // --- Character Actions ---
+        function submitAddCharacter() {
+            const name = document.getElementById('add_char_name').value.trim();
+            if (!name) return;
 
-            cachedCharacters[id].laps = nextLaps;
-            
-            // บันทึกค่าวัด Laps ลงหน่วยความจำ LocalStorage ประจำเบราว์เซอร์
-            localStorage.setItem(`afk_laps_${id}`, nextLaps);
+            const id = 'bot_' + Date.now();
+            characters[id] = {
+                id,
+                char_display_name: name,
+                emoji: document.getElementById('add_char_emoji').value,
+                food_base: Math.min(100, Math.max(0, parseFloat(document.getElementById('add_food').value) || 100)),
+                brain_base: Math.min(100, Math.max(0, parseFloat(document.getElementById('add_brain').value) || 0)),
+                status_updated_at: Date.now() / 1000,
+                is_paused: false,
+                timers: [],
+                laps: 0
+            };
 
-            const el = document.getElementById(`lap_val_${id}`);
-            if(el) el.innerText = nextLaps;
-
-            await supabaseClient.from('afk_characters').update({ laps: nextLaps }).eq('id', id);
+            document.getElementById('add_char_name').value = '';
+            saveDB();
+            closeModal('addCharModal');
+            renderCards();
         }
 
-        function openEditMissionModal(charId, timerId, event) {
-            if(event) event.stopPropagation(); 
-            const char = cachedCharacters[charId]; if (!char) return;
-            const targetTimer = char.timers.find(t => t.id === timerId); if (!targetTimer) return;
+        function openEditModal(id) {
+            const char = characters[id];
+            if (!char) return;
+            const now = Date.now() / 1000;
+            let curFood = char.food_base;
+            let curBrain = char.brain_base;
+            if (!char.is_paused) {
+                const elapsed = now - char.status_updated_at;
+                curFood = Math.max(0, curFood - elapsed * FOOD_DECAY);
+                curBrain = Math.min(100, curBrain + elapsed * BRAIN_GROW);
+            }
+
+            document.getElementById('edit_old_id').value = id;
+            document.getElementById('edit_char_name').value = char.char_display_name;
+            document.getElementById('edit_food').value = curFood.toFixed(1);
+            document.getElementById('edit_brain').value = curBrain.toFixed(1);
+            setEditEmoji(char.emoji);
+            openModal('editModal');
+        }
+
+        function submitEditStatus() {
+            const id = document.getElementById('edit_old_id').value;
+            const char = characters[id];
+            if (!char) return;
+
+            char.char_display_name = document.getElementById('edit_char_name').value.trim() || char.char_display_name;
+            char.food_base = Math.min(100, Math.max(0, parseFloat(document.getElementById('edit_food').value) || 0));
+            char.brain_base = Math.min(100, Math.max(0, parseFloat(document.getElementById('edit_brain').value) || 0));
+            char.emoji = document.getElementById('edit_char_emoji').value;
+            char.status_updated_at = Date.now() / 1000;
+
+            notifiedDeath.delete(id);
+            removeToast(`death_${id}`);
+            saveDB();
+            closeModal('editModal');
+            renderCards();
+        }
+
+        function deleteChar(id) {
+            if (!confirm(`ลบตัวละคร "${characters[id]?.char_display_name}" ใช่ไหม?`)) return;
+            delete characters[id];
+            notifiedDeath.delete(id);
+            removeToast(`death_${id}`);
+            saveDB();
+            renderCards();
+        }
+
+        function togglePause(id) {
+            const char = characters[id];
+            if (!char) return;
+            const now = Date.now() / 1000;
+
+            if (!char.is_paused) {
+                const elapsed = now - char.status_updated_at;
+                char.food_base = Math.max(0, char.food_base - elapsed * FOOD_DECAY);
+                char.brain_base = Math.min(100, char.brain_base + elapsed * BRAIN_GROW);
+                char.timers.forEach(t => t.saved_remaining_sec = Math.max(0, t.target_time - now));
+            } else {
+                char.timers.forEach(t => t.target_time = now + (t.saved_remaining_sec || 0));
+                notifiedDeath.delete(id);
+                removeToast(`death_${id}`);
+            }
+
+            char.is_paused = !char.is_paused;
+            char.status_updated_at = now;
+            saveDB();
+            renderCards();
+        }
+
+        function quickResetFood(id) {
+            const char = characters[id];
+            if (!char) return;
+            const now = Date.now() / 1000;
+            if (!char.is_paused) {
+                const elapsed = now - char.status_updated_at;
+                char.brain_base = Math.min(100, char.brain_base + elapsed * BRAIN_GROW);
+            }
+            char.food_base = 100;
+            char.status_updated_at = now;
+            notifiedDeath.delete(id);
+            removeToast(`death_${id}`);
+            saveDB();
+            renderCards();
+        }
+
+        function quickResetBrain(id) {
+            const char = characters[id];
+            if (!char) return;
+            const now = Date.now() / 1000;
+            if (!char.is_paused) {
+                const elapsed = now - char.status_updated_at;
+                char.food_base = Math.max(0, char.food_base - elapsed * FOOD_DECAY);
+            }
+            char.brain_base = 0;
+            char.status_updated_at = now;
+            saveDB();
+            renderCards();
+        }
+
+        function changeLap(id, delta) {
+            const char = characters[id];
+            if (!char) return;
+            char.laps = Math.max(0, (char.laps || 0) + delta);
+            document.getElementById(`lap_val_${id}`).innerText = char.laps;
+            saveDB();
+        }
+
+        // --- Mission Actions ---
+        function openAFKModal(id) {
+            document.getElementById('afk_char_id').value = id;
+            document.getElementById('afk_task_name').value = '';
+            document.getElementById('afk_minutes').value = '';
+            openModal('afkModal');
+        }
+
+        function submitAFK() {
+            const id = document.getElementById('afk_char_id').value;
+            const char = characters[id];
+            if (!char) return;
+
+            const name = document.getElementById('afk_task_name').value.trim() || 'AFK';
+            const mins = parseInt(document.getElementById('afk_minutes').value) || 30;
+            const now = Date.now() / 1000;
+
+            const timer = {
+                id: 't_' + Math.random().toString(36).slice(2, 9),
+                item_name: name,
+                target_time: now + mins * 60
+            };
+            if (char.is_paused) timer.saved_remaining_sec = mins * 60;
+
+            char.timers.push(timer);
+            saveDB();
+            closeModal('afkModal');
+            tick();
+        }
+
+        function openEditMissionModal(charId, timerId, e) {
+            if (e) e.stopPropagation();
+            const char = characters[charId];
+            const timer = char?.timers.find(t => t.id === timerId);
+            if (!timer) return;
+
+            const now = Date.now() / 1000;
+            const remMin = char.is_paused
+                ? Math.round((timer.saved_remaining_sec || 0) / 60)
+                : Math.round(Math.max(0, timer.target_time - now) / 60);
 
             document.getElementById('edit_m_char_id').value = charId;
             document.getElementById('edit_m_timer_id').value = timerId;
-            document.getElementById('edit_m_task_name').value = targetTimer.item_name;
-
-            const now = Date.now() / 1000;
-            let currentRemMin = char.is_paused 
-                ? Math.round((targetTimer.saved_remaining_sec || 0) / 60)
-                : Math.round(Math.max(0, targetTimer.target_time - now) / 60);
-
-            document.getElementById('edit_m_minutes').value = currentRemMin;
+            document.getElementById('edit_m_task_name').value = timer.item_name;
+            document.getElementById('edit_m_minutes').value = remMin;
             openModal('editMissionModal');
         }
 
-        async function submitEditMission() {
+        function submitEditMission() {
             const charId = document.getElementById('edit_m_char_id').value;
             const timerId = document.getElementById('edit_m_timer_id').value;
-            const newName = document.getElementById('edit_m_task_name').value.trim() || "Working";
-            const newMins = parseInt(document.getElementById('edit_m_minutes').value) || 0;
+            const char = characters[charId];
+            if (!char) return;
 
-            const char = cachedCharacters[charId]; if (!char) return;
+            const newName = document.getElementById('edit_m_task_name').value.trim() || 'AFK';
+            const newMins = parseInt(document.getElementById('edit_m_minutes').value) || 0;
             const now = Date.now() / 1000;
 
-            const updatedTimers = char.timers.map(t => {
-                if (t.id === timerId) {
-                    const updatedObj = { ...t, item_name: newName };
-                    if (char.is_paused) { updatedObj.saved_remaining_sec = newMins * 60; } 
-                    else { updatedObj.target_time = now + (newMins * 60); }
-                    return updatedObj;
-                }
-                return t;
+            char.timers = char.timers.map(t => {
+                if (t.id !== timerId) return t;
+                const updated = { ...t, item_name: newName };
+                if (char.is_paused) updated.saved_remaining_sec = newMins * 60;
+                else updated.target_time = now + newMins * 60;
+                return updated;
             });
 
-            delete completedMissionsTracker[`${charId}_${timerId}`];
-            await supabaseClient.from('afk_characters').update({ timers: updatedTimers }).eq('id', charId);
+            notifiedMissions.delete(`${charId}_${timerId}`);
+            removeToast(`m_${charId}_${timerId}`);
+            saveDB();
             closeModal('editMissionModal');
+            tick();
         }
 
-        function renderStructure() {
-            const container = document.getElementById('charactersContainer');
-            const sortedList = Object.values(cachedCharacters).sort((a, b) => {
-                const aDead = getSecondsUntilDeath(a) === 0, bDead = getSecondsUntilDeath(b) === 0;
-                if (aDead !== bDead) return aDead ? 1 : -1;
-                if (a.is_starred !== b.is_starred) return a.is_starred ? -1 : 1;
-                if (a.is_paused !== b.is_paused) return a.is_paused ? 1 : -1;
-                return getSecondsUntilDeath(a) - getSecondsUntilDeath(b);
-            });
-
-            container.innerHTML = sortedList.map(char => {
-                const id = char.id; const isPaused = char.is_paused; const isExpanded = expandedStates[id]; const isStarred = char.is_starred;
-                const currentLaps = char.laps || 0; const now = Date.now() / 1000; const elapsed = isPaused ? 0 : (now - char.status_updated_at);
-                const currentFoodCalculated = Math.max(0, char.food_base - (elapsed * FOOD_DECAY)); const isDead = !isPaused && currentFoodCalculated <= 0;
-                const isCharMuted = localStorage.getItem(`afk_mute_${id}`) === 'true';
-                const currentLapMode = globalLapModes[id] || 'plus';
-
-                return `
-                <div id="card_${id}" class="pixel-card p-4 rounded-none ${isDead ? 'dead-card' : ''} ${isPaused ? 'opacity-40 bg-zinc-900/40' : ''} ${isExpanded ? 'expanded' : 'collapsed'}">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div class="flex items-center gap-3 truncate max-w-[75%]">
-                            <div onclick="openEditModal('${id}')" class="w-11 h-11 bg-zinc-950 border-2 border-zinc-800 flex items-center justify-center text-2xl flex-shrink-0 clickable hover:border-[#a1a1aa] transition-all">${char.emoji}</div>
-                            <div class="truncate">
-                                <div class="flex items-center gap-2">
-                                    <button onclick="toggleStar('${id}')" class="text-xl leading-none clickable ${isStarred ? 'star-active' : 'text-zinc-700'} transition-transform hover:scale-110">★</button>
-                                    <h2 class="text-sm font-bold ${isDead ? 'text-zinc-600 line-through' : 'text-white'} tracking-wide truncate">${char.char_display_name}</h2>
-                                    <button onclick="togglePause('${id}')" class="w-6 h-6 flex items-center justify-center bg-zinc-900 border border-zinc-700 text-[10px] font-bold hover:bg-zinc-800 hover:text-[#a1a1aa] clickable transition-colors">
-                                        ${isPaused ? '▶' : '⏸'}
-                                    </button>
-                                    <button id="char_mute_btn_${id}" onclick="toggleCharMute('${id}')" class="w-6 h-6 flex items-center justify-center bg-zinc-900 border ${isCharMuted ? 'border-red-900 text-red-500' : 'border-zinc-700 text-zinc-400'} text-[10px] font-bold hover:bg-zinc-800 hover:text-white clickable transition-colors">
-                                        ${isCharMuted ? '🔇' : '🔊'}
-                                    </button>
-                                </div>
-                                <p id="death_timer_${id}" class="text-[9px] pixel-font mt-1 font-bold text-zinc-500 whitespace-nowrap overflow-hidden">CALCULATING...</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-3">
-                            <div class="flex items-center bg-zinc-950 border border-zinc-800 text-[9px] pixel-font h-7 select-none">
-                                <div onclick="executeLapClick('${id}')" class="px-2.5 h-full flex items-center text-zinc-300 font-bold border-r border-zinc-900 active:bg-zinc-900 clickable">
-                                    L:<span id="lap_val_${id}">${currentLaps}</span>
-                                </div>
-                                <div onclick="toggleLapMode('${id}', event)" class="px-2 h-full flex items-center bg-black/50 active:bg-zinc-900 clickable">
-                                    <span id="lap_mode_${id}" class="${currentLapMode === 'plus' ? 'text-green-400' : 'text-red-400'} font-bold">${currentLapMode === 'plus' ? '+' : '-'}</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="toggleExpand('${id}')" class="p-1 text-xs text-zinc-500 font-bold pixel-font clickable hover:text-white transition-colors">${isExpanded ? '▲' : '▼'}</button>
-                                <button onclick="deleteChar('${id}')" class="text-zinc-600 hover:text-red-500 text-xs font-bold px-1 transition-colors">X</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="expand-content">
-                        <div class="grid grid-cols-1 gap-3 mb-4">
-                            <div class="p-2 border border-zinc-900 bg-black/40 hover:border-red-500/40 transition-colors clickable" onclick="quickResetFood('${id}')">
-                                <div class="flex justify-between text-[9px] pixel-font ${isDead ? 'text-zinc-700' : 'text-red-400'} mb-1"><span>HP:ENERGY</span> <span id="tf_${id}">0.0%</span></div>
-                                <div class="rpg-bar-container"><div id="bf_${id}" class="h-full ${isDead ? 'bar-dead' : 'bar-energy'} transition-all duration-500"></div></div>
-                            </div>
-                            <div class="p-2 border border-zinc-900 bg-black/40 hover:border-zinc-500/40 transition-colors clickable" onclick="quickResetBrain('${id}')">
-                                <div class="flex justify-between text-[9px] pixel-font text-zinc-400 mb-1"><span>MP:BRAIN</span> <span id="tb_${id}">0.0%</span></div>
-                                <div class="rpg-bar-container"><div id="bb_${id}" class="h-full bar-brain transition-all duration-500"></div></div>
-                            </div>
-                        </div>
-                        
-                        <div class="border-t border-dashed border-zinc-800 pt-3">
-                            <div class="flex justify-between items-center mb-2">
-                                <span class="text-[9px] pixel-font text-zinc-600">MISSIONS LIST</span>
-                                <button onclick="openAFKModal('${id}')" class="bg-zinc-900 text-zinc-400 text-[9px] border border-zinc-700 px-2 py-0.5 hover:text-white hover:border-[#a1a1aa] clickable transition-all">+ ADD</button>
-                            </div>
-                            <div id="timers_${id}" class="space-y-2"></div>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-            changeGridColumns(currentCols);
+        function deleteActivity(charId, timerId) {
+            const char = characters[charId];
+            if (!char) return;
+            char.timers = char.timers.filter(t => t.id !== timerId);
+            notifiedMissions.delete(`${charId}_${timerId}`);
+            removeToast(`m_${charId}_${timerId}`);
+            saveDB();
+            tick();
         }
 
-        function tick() {
-            const now = Date.now() / 1000; let newlyCompletedFoundForChars = [];
-
-            for (const id in cachedCharacters) {
-                const char = cachedCharacters[id]; let f = char.food_base, b = char.brain_base;
-                if(!char.is_paused) {
-                    const elapsed = now - char.status_updated_at;
-                    f = Math.max(0, f - (elapsed * FOOD_DECAY)); b = Math.min(100, b + (elapsed * BRAIN_GROW));
-                }
-                
-                const elCard = document.getElementById(`card_${id}`);
-                const elDeath = document.getElementById(`death_timer_${id}`);
-                const elToastClock = document.getElementById(`toast_clock_${id}`);
-                
-                if (elDeath) {
-                    if (char.is_paused) { elDeath.innerText = "⏸ PAUSED"; elDeath.className = "text-[9px] pixel-font mt-1 text-zinc-600"; if (elCard) elCard.classList.remove('near-death-card'); } 
-                    else if (f <= 0) {
-                        elDeath.innerText = "💀 DIED (0%)"; elDeath.className = "text-[9px] pixel-font mt-1 text-zinc-600 font-bold";
-                        if (elCard) { elCard.classList.remove('near-death-card'); if (!elCard.classList.contains('dead-card')) elCard.classList.add('dead-card'); }
-                        removeBottomWarning(id); 
-                    } else {
-                        const remSec = f / FOOD_DECAY; elDeath.innerText = `💀 DIE: ${formatDigitalTime(remSec)}`;
-                        if (elToastClock) elToastClock.innerText = `เวลาที่เหลือ: ${formatDigitalTime(remSec)}`;
-
-                        if (remSec <= 300 && !deathWarnedUnits[id]) { deathWarnedUnits[id] = true; playBeepSound(id); showBottomWarning(id, char.char_display_name, char.emoji, remSec); }
-                        if (elCard) { if (remSec <= 300) { elCard.classList.add('near-death-card'); elCard.classList.remove('dead-card'); } else { elCard.classList.remove('near-death-card'); elCard.classList.remove('dead-card'); } }
-                        if (remSec < 900) elDeath.className = "text-[9px] pixel-font mt-1 text-red-400 font-bold animate-bounce";
-                        else elDeath.className = "text-[9px] pixel-font mt-1 text-zinc-400";
-                    }
-                }
-
-                const elF = document.getElementById(`bf_${id}`), elB = document.getElementById(`bb_${id}`);
-                if(elF) {
-                    elF.style.width = f + '%'; document.getElementById(`tf_${id}`).innerText = f.toFixed(1) + '%';
-                    elB.style.width = b + '%'; document.getElementById(`tb_${id}`).innerText = b.toFixed(1) + '%';
-                    
-                    const tContainer = document.getElementById(`timers_${id}`);
-                    if(char.timers.length > 0) {
-                        tContainer.innerHTML = char.timers.map(t => {
-                            let remStr = ""; let isDone = false;
-                            if (char.is_paused) { remStr = 'PAUSED'; } 
-                            else {
-                                const left = t.target_time - now;
-                                if (left <= 0) {
-                                    remStr = 'SUCCESS'; isDone = true;
-                                    const trackerKey = `${char.id}_${t.id}`;
-                                    if (!completedMissionsTracker[trackerKey]) {
-                                        completedMissionsTracker[trackerKey] = { charName: char.char_display_name, charEmoji: char.emoji, itemName: t.item_name };
-                                        newlyCompletedFoundForChars.push(char.id);
-                                    }
-                                } else { remStr = formatTimeWithSeconds(left); }
-                            }
-                            
-                            return `
-                            <div onclick="openEditMissionModal('${id}', '${t.id}', event)" class="p-2 bg-black/60 border ${isDone ? 'border-zinc-500 bg-zinc-900/20' : 'border-zinc-900'} flex justify-between items-center hover:border-zinc-500 transition-all duration-300 clickable">
-                                <span class="text-xs font-bold text-zinc-400 truncate pr-2">▪ ${t.item_name}</span>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-[9px] ${isDone ? 'bg-zinc-700 text-white animate-pulse' : 'bg-zinc-800 text-zinc-300'} px-1.5 py-0.5 border border-zinc-700 font-mono">${remStr}</span>
-                                    <button onclick="event.stopPropagation(); deleteActivity('${id}', '${t.id}')" class="text-zinc-600 hover:text-white font-bold px-1 text-xs transition-colors">✕</button>
-                                </div>
-                            </div>`;
-                        }).join('');
-                    } else { tContainer.innerHTML = '<p class="text-[9px] text-zinc-700 italic">No live mission...</p>'; }
-                }
-            }
-
-            if (newlyCompletedFoundForChars.length > 0) {
-                const unmutedBot = newlyCompletedFoundForChars.find(bId => localStorage.getItem(`afk_mute_${bId}`) !== 'true');
-                if (unmutedBot) playBeepSound(unmutedBot);
-            }
-            updateMasterPopupDOM(); updateMissionsOverviewLive();
+        // --- Overview Modal ---
+        function openMissionsOverview() {
+            openModal('overviewModal');
+            updateMissionsOverviewLive();
         }
-
-        function updateMasterPopupDOM() {
-            const popupEl = document.getElementById('bottomMasterAlert'); const titleEl = document.getElementById('masterAlertTitle'); const listEl = document.getElementById('masterAlertList');
-            const totalDone = Object.keys(completedMissionsTracker).length;
-            if (totalDone === 0) { popupEl.style.display = 'none'; return; }
-            
-            titleEl.innerText = `${totalDone} MISSION${totalDone > 1 ? 'S' : ''} COMPLETED!`;
-            let listHTML = "";
-            for (let key in completedMissionsTracker) {
-                const data = completedMissionsTracker[key];
-                listHTML += `<div class="truncate font-semibold text-zinc-300 py-0.5 border-b border-zinc-900/30">
-                    ${data.charEmoji} <span class="text-white">${data.itemName}</span> <span class="text-[9px] text-zinc-500 pixel-font">(${data.charName})</span>
-                </div>`;
-            }
-            listEl.innerHTML = listHTML; popupEl.style.display = 'block';
-        }
-
-        function openMissionsOverview() { openModal('overviewModal'); updateMissionsOverviewLive(); }
 
         function updateMissionsOverviewLive() {
-            const overviewContainer = document.getElementById('overview_list'); if (!overviewContainer || document.getElementById('overviewModal').classList.contains('hidden')) return;
-            const now = Date.now() / 1000; let allMissions = [];
+            const container = document.getElementById('overview_list');
+            if (!container || document.getElementById('overviewModal').classList.contains('hidden')) return;
 
-            for (const charId in cachedCharacters) {
-                const char = cachedCharacters[charId];
-                char.timers.forEach(t => {
-                    let remSec = 0; let isDone = false;
-                    if (char.is_paused) { remSec = t.saved_remaining_sec || 0; } 
-                    else { remSec = t.target_time - now; if (remSec <= 0) { remSec = 0; isDone = true; } }
-                    allMissions.push({ charName: char.char_display_name, charEmoji: char.emoji, charId: charId, missionId: t.id, itemName: t.item_name, remSec: remSec, isPaused: char.is_paused, isDone: isDone });
+            const now = Date.now() / 1000;
+            const all = [];
+
+            for (const charId in characters) {
+                const c = characters[charId];
+                (c.timers || []).forEach(t => {
+                    const rem = c.is_paused ? (t.saved_remaining_sec || 0) : Math.max(0, t.target_time - now);
+                    all.push({
+                        charId,
+                        charName: c.char_display_name,
+                        emoji: c.emoji,
+                        timerId: t.id,
+                        itemName: t.item_name,
+                        rem,
+                        isPaused: c.is_paused,
+                        isDone: !c.is_paused && rem <= 0
+                    });
                 });
             }
 
-            allMissions.sort((a, b) => { if (a.isDone && !b.isDone) return -1; if (!a.isDone && b.isDone) return 1; return a.remSec - b.remSec; });
-            if (allMissions.length === 0) { overviewContainer.innerHTML = '<p class="text-xs text-zinc-600 text-center py-4 pixel-font">NO ACTIVE MISSIONS AT ALL</p>'; return; }
+            all.sort((a, b) => (a.isDone === b.isDone ? a.rem - b.rem : a.isDone ? -1 : 1));
 
-            overviewContainer.innerHTML = allMissions.map(m => {
-                let displayTime = m.isPaused ? 'PAUSED' : (m.isDone ? '[ SUCCESS ]' : formatTimeWithSeconds(m.remSec));
+            if (all.length === 0) {
+                container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">ไม่มีภารกิจที่กำลังทำงาน</p>`;
+                return;
+            }
+
+            container.innerHTML = all.map(m => {
+                const status = m.isPaused ? 'หยุดพัก' : (m.isDone ? 'เสร็จสิ้น' : formatDigital(m.rem));
                 return `
-                <div onclick="openEditMissionModal('${m.charId}', '${m.missionId}', event)" class="p-2 border flex justify-between items-center gap-2 ${m.isDone ? 'bg-zinc-900/40 border-zinc-500' : 'bg-zinc-900/80 border-zinc-800'} hover:border-zinc-500 transition-all clickable">
-                    <div class="flex items-center gap-2 truncate">
-                        <span class="text-lg">${m.charEmoji}</span>
-                        <div class="truncate">
-                            <p class="text-[10px] font-bold text-white truncate ${m.isDone ? 'text-zinc-400 animate-pulse' : ''}">${m.itemName}</p>
-                            <p class="text-[8px] text-zinc-500 uppercase pixel-font tracking-tighter">Owner: ${m.charName}</p>
+                <div onclick="openEditMissionModal('${m.charId}', '${m.timerId}', event)" class="flex justify-between items-center p-2.5 rounded-xl bg-zinc-950 border ${m.isDone ? 'border-emerald-500/40' : 'border-zinc-800'} hover:border-zinc-600 transition cursor-pointer">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-base">${m.emoji}</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-white truncate">${m.itemName}</p>
+                            <p class="text-[11px] text-zinc-500 truncate">${m.charName}</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <span class="text-[9px] pixel-font font-mono ${m.isDone ? 'text-zinc-400 font-bold bg-zinc-800 border-zinc-600 animate-pulse' : (m.remSec <= 60 && !m.isPaused ? 'text-yellow-500 animate-pulse bg-black border-zinc-800' : 'text-zinc-300 bg-black border-zinc-800')} px-1.5 py-0.5 border">${displayTime}</span>
-                        <button onclick="event.stopPropagation(); deleteActivity('${m.charId}', '${m.missionId}')" class="text-zinc-500 font-bold text-xs px-1 hover:text-white transition-colors">✕</button>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span class="text-xs tabular font-medium ${m.isDone ? 'text-emerald-400' : 'text-zinc-300'}">${status}</span>
+                        <button onclick="event.stopPropagation(); deleteActivity('${m.charId}', '${m.timerId}')" class="text-zinc-500 hover:text-white text-xs cursor-pointer">✕</button>
                     </div>
                 </div>`;
             }).join('');
         }
 
-        async function quickResetFood(id) { 
-            const now = Date.now() / 1000; const char = cachedCharacters[id]; let currentBrain = char.brain_base;
-            if(!char.is_paused) { const elapsed = now - char.status_updated_at; currentBrain = Math.min(100, currentBrain + (elapsed * BRAIN_GROW)); }
-            delete deathWarnedUnits[id]; removeBottomWarning(id); 
-            await supabaseClient.from('afk_characters').update({ food_base: 100, brain_base: currentBrain, status_updated_at: now }).eq('id', id); 
-            setTimeout(renderStructure, 300); 
-        }
-
-        async function quickResetBrain(id) { 
-            const now = Date.now() / 1000; const char = cachedCharacters[id]; let currentFood = char.food_base;
-            if(!char.is_paused) { const elapsed = now - char.status_updated_at; currentFood = Math.max(0, currentFood - (elapsed * FOOD_DECAY)); }
-            await supabaseClient.from('afk_characters').update({ food_base: currentFood, brain_base: 0, status_updated_at: now }).eq('id', id); 
-        }
-
-        async function deleteActivity(charId, timerId) {
-            const char = cachedCharacters[charId]; if (!char) return;
-            const updatedTimers = char.timers.filter(t => t.id !== timerId);
-            delete completedMissionsTracker[`${charId}_${timerId}`];
-            await supabaseClient.from('afk_characters').update({ timers: updatedTimers }).eq('id', charId);
-        }
-
-        async function submitAddCharacter() {
-            const name = document.getElementById('add_char_name').value.trim(); if(!name) return;
-            const newChar = { id: "char_" + Date.now(), char_display_name: name, emoji: document.getElementById('add_char_emoji').value, food_base: parseFloat(document.getElementById('add_food').value) || 100, brain_base: parseFloat(document.getElementById('add_brain').value) || 0, status_updated_at: Date.now() / 1000, is_paused: false, timers: [], laps: 0 };
-            await supabaseClient.from('afk_characters').insert([newChar]); closeModal('addCharModal');
-        }
-
-        async function togglePause(id) {
-            const char = cachedCharacters[id]; const now = Date.now() / 1000; const updates = { is_paused: !char.is_paused, status_updated_at: now };
-            if(!char.is_paused) {
-                const elap = now - char.status_updated_at; updates.food_base = Math.max(0, char.food_base - (elap * FOOD_DECAY)); updates.brain_base = Math.min(100, char.brain_base + (elap * BRAIN_GROW));
-                char.timers.forEach(t => t.saved_remaining_sec = Math.max(0, t.target_time - now));
-            } else { char.timers.forEach(t => t.target_time = now + (t.saved_remaining_sec || 0)); delete deathWarnedUnits[id]; removeBottomWarning(id); }
-            updates.timers = char.timers; await supabaseClient.from('afk_characters').update(updates).eq('id', id); setTimeout(renderStructure, 100);
-        }
-
-        async function deleteChar(id) { 
-            if(confirm("DELETE UNIT?")) { 
-                // ลบประวัติ Laps ของบอทตัวนี้ที่บันทึกอยู่ในเครื่องออกด้วยเพื่อไม่ให้รก LocalStorage
-                localStorage.removeItem(`afk_laps_${id}`);
-                await supabaseClient.from('afk_characters').delete().eq('id', id); 
-            } 
-        }
-
-        function openModal(m) { const modal = document.getElementById(m); modal.classList.remove('hidden'); setTimeout(() => modal.style.opacity = "1", 10); }
-        function closeModal(m) { const modal = document.getElementById(m); modal.style.opacity = "0"; setTimeout(() => modal.classList.add('hidden'), 200); }
-        
-        function openEditModal(id) {
-            const char = cachedCharacters[id]; document.getElementById('edit_old_id').value = id; document.getElementById('edit_char_name').value = char.char_display_name;
-            document.getElementById('edit_food').value = char.food_base.toFixed(1); document.getElementById('edit_brain').value = char.brain_base.toFixed(1); setEditEmoji(char.emoji); openModal('editModal');
-        }
-
-        async function submitEditStatus() {
-            const id = document.getElementById('edit_old_id').value; delete deathWarnedUnits[id]; removeBottomWarning(id);
-            await supabaseClient.from('afk_characters').update({ char_display_name: document.getElementById('edit_char_name').value, food_base: parseFloat(document.getElementById('edit_food').value), brain_base: parseFloat(document.getElementById('edit_brain').value), emoji: document.getElementById('edit_char_emoji').value, status_updated_at: Date.now() / 1000 }).eq('id', id);
-            closeModal('editModal');
-        }
-
-        function openAFKModal(id) { document.getElementById('afk_char_name').value = id; openModal('afkModal'); }
-        async function submitAFK() {
-            const id = document.getElementById('afk_char_name').value; const task = document.getElementById('afk_task_name').value || "Working"; const mins = parseInt(document.getElementById('afk_minutes').value) || 30; const now = Date.now() / 1000;
-            const newTimer = { id: Math.random().toString(36).substr(2,9), item_name: task, target_time: now + (mins * 60) };
-            if(cachedCharacters[id].is_paused) newTimer.saved_remaining_sec = mins * 60; cachedCharacters[id].timers.push(newTimer);
-            await supabaseClient.from('afk_characters').update({timers: cachedCharacters[id].timers}).eq('id', id); closeModal('afkModal');
-        }
+        // --- Modal & Emoji Helpers ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
         function buildEmojiPools() {
-            ['add_emoji_pool', 'edit_emoji_pool'].forEach(pId => {
-                const pool = document.getElementById(pId);
-                pool.innerHTML = EMOJIS.map(e => `<button type="button" onclick="${pId.startsWith('add') ? 'setEmoji' : 'setEditEmoji'}('${e}', this)" class="emoji-btn p-2 text-xl flex items-center justify-center clickable">${e}</button>`).join('');
+            ['add_emoji_pool', 'edit_emoji_pool'].forEach(poolId => {
+                const isAdd = poolId.startsWith('add');
+                document.getElementById(poolId).innerHTML = EMOJIS.map(e => `
+                    <button type="button" onclick="${isAdd ? 'setEmoji' : 'setEditEmoji'}('${e}', this)" class="emoji-btn h-9 rounded-lg text-lg flex items-center justify-center hover:bg-zinc-800 border border-transparent cursor-pointer">${e}</button>
+                `).join('');
             });
+            setEmoji(EMOJIS[0], document.querySelector('#add_emoji_pool .emoji-btn'));
         }
-        function setEmoji(e, btn) { document.getElementById('add_char_emoji').value = e; document.querySelectorAll('#add_emoji_pool .emoji-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); }
-        function setEditEmoji(e, btn) { document.getElementById('edit_char_emoji').value = e; document.querySelectorAll('#edit_emoji_pool .emoji-btn').forEach(b => { b.classList.remove('selected'); if(b.innerText.trim() === e) b.classList.add('selected'); }); if(btn) btn.classList.add('selected'); }
+
+        function setEmoji(e, btn) {
+            document.getElementById('add_char_emoji').value = e;
+            document.querySelectorAll('#add_emoji_pool .emoji-btn').forEach(b => b.classList.remove('bg-zinc-800', 'border-zinc-600'));
+            if (btn) btn.classList.add('bg-zinc-800', 'border-zinc-600');
+        }
+
+        function setEditEmoji(e, btn) {
+            document.getElementById('edit_char_emoji').value = e;
+            document.querySelectorAll('#edit_emoji_pool .emoji-btn').forEach(b => {
+                b.classList.remove('bg-zinc-800', 'border-zinc-600');
+                if (b.innerText.trim() === e) b.classList.add('bg-zinc-800', 'border-zinc-600');
+            });
+            if (btn) btn.classList.add('bg-zinc-800', 'border-zinc-600');
+        }
     </script>
 </body>
 </html>

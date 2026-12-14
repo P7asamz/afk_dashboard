@@ -49,7 +49,7 @@
 </head>
 <body class="p-4 md:p-8 min-h-screen">
 
-    <div class="max-w-6xl mx-auto space-y-6">
+    <div class="max-w-6xl mx-auto space-y-5">
         
         <!-- Header -->
         <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-zinc-800/80">
@@ -75,6 +75,41 @@
             </div>
         </header>
 
+        <!-- Mini Ferry Widget (Compact HUD) -->
+        <section class="bg-[#121215] border border-zinc-800/80 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Left: Route Toggle & Main Countdown -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex bg-zinc-950 p-0.5 rounded-lg border border-zinc-800 text-[11px]">
+                    <button id="route_btn_island" onclick="switchFerryRoute('island')" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer">เกาะ → เมือง</button>
+                    <button id="route_btn_city" onclick="switchFerryRoute('city')" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer">เมือง → เกาะ</button>
+                </div>
+
+                <div id="ferry_active_box" class="flex items-center gap-2.5">
+                    <span id="ferry_badge" class="text-[11px] font-medium px-2 py-0.5 rounded-md border">รอเรือ</span>
+                    <span id="ferry_countdown" class="text-sm font-semibold tabular text-white">00:00</span>
+                    <span id="ferry_next_info" class="text-xs text-zinc-400 tabular">เทียบท่า 10:12:18</span>
+                </div>
+
+                <div id="ferry_unset_box" class="hidden flex items-center gap-2">
+                    <span class="text-xs text-zinc-500">ยังไม่ตั้งเวลาเส้นทางนี้</span>
+                    <button onclick="openFerryModal()" class="text-[11px] text-sky-400 hover:underline cursor-pointer">ตั้งเวลาเลย</button>
+                </div>
+            </div>
+
+            <!-- Right: Quick Sync & Settings -->
+            <div class="flex items-center gap-1.5 ml-auto">
+                <button onclick="quickSyncFerry('arrive')" class="h-7 px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300 hover:text-white hover:border-zinc-600 transition cursor-pointer" title="ซิงก์ว่าเรือเพิ่งเทียบท่าตอนนี้ (นับขึ้นเรือ 2 นาที)">
+                    ⚓ เทียบท่าตอนนี้
+                </button>
+                <button onclick="quickSyncFerry('depart')" class="h-7 px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300 hover:text-white hover:border-zinc-600 transition cursor-pointer" title="ซิงก์ว่าเรือเพิ่งออกไปตอนนี้ (นับรอเรือ 8 นาที)">
+                    💨 ออกตอนนี้
+                </button>
+                <button onclick="openFerryModal()" class="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-400 hover:text-white hover:border-zinc-600 flex items-center justify-center transition cursor-pointer" title="ตั้งเวลาเรือด้วยตัวเอง">
+                    ⚙
+                </button>
+            </div>
+        </section>
+
         <!-- Empty State -->
         <div id="emptyState" class="hidden text-center py-20 border border-dashed border-zinc-800 rounded-2xl">
             <p class="text-zinc-500 text-sm">ยังไม่มีข้อมูลตัวละครในระบบ</p>
@@ -90,6 +125,32 @@
 
     <!-- Toast / Notification Stack -->
     <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal: Ferry Settings -->
+    <div id="ferryModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+        <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 w-full max-w-xs shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-sm font-semibold text-white">ตั้งเวลาเรือ (<span id="ferry_modal_route_name">เกาะ → เมือง</span>)</h3>
+                <button onclick="closeModal('ferryModal')" class="text-zinc-500 hover:text-white text-sm cursor-pointer">✕</button>
+            </div>
+            
+            <div>
+                <label class="block text-xs text-zinc-400 mb-1.5">เวลาเรือออกรอบใดก็ได้ (HH:MM:SS)</label>
+                <input type="text" id="ferry_depart_input" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-3 py-2 text-sm text-center tabular outline-none focus:border-zinc-500" placeholder="เช่น 10:04:18">
+                <p class="text-[11px] text-zinc-500 mt-1.5">ระบบจะคำนวณรอบ 8 นาทีรอ + 2 นาทีขึ้นเรืออัตโนมัติ</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="quickSyncFerry('arrive'); closeModal('ferryModal');" class="py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs hover:bg-zinc-800 cursor-pointer">⚓ เทียบท่าตอนนี้</button>
+                <button onclick="quickSyncFerry('depart'); closeModal('ferryModal');" class="py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs hover:bg-zinc-800 cursor-pointer">💨 ออกตอนนี้</button>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeModal('ferryModal')" class="flex-1 py-2 rounded-lg bg-zinc-900 text-zinc-300 text-xs font-medium hover:bg-zinc-800 cursor-pointer">ยกเลิก</button>
+                <button onclick="saveFerryManualTime()" class="flex-1 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 cursor-pointer">บันทึก</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Modal: All Missions Overview -->
     <div id="overviewModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center p-4 z-50">
@@ -221,6 +282,7 @@
     <script>
         // --- Config & Constants ---
         const STORAGE_KEY = 'afk_monitor_local_db_v1';
+        const FERRY_STORAGE_KEY = 'afk_ferry_config_v1';
         const FOOD_DECAY = 100 / (2 * 60 * 60);    // หมดใน 2 ชม.
         const BRAIN_GROW = 100 / (2.5 * 60 * 60);  // เต็มใน 2.5 ชม.
         const EMOJIS = ["🐬", "🐳", "🦈", "🐙", "🦀", "🦞", "🐠", "🐢", "🦦", "🐧", "🤖", "👾", "⚡", "🔥", "💎"];
@@ -231,6 +293,14 @@
         let notifiedMissions = new Set();
         let notifiedDeath = new Set();
 
+        // --- Ferry State ---
+        let ferryData = {
+            activeRoute: 'island',
+            islandOffset: 258, // 10:04:18 -> (4 * 60 + 18) % 600 = 258 วินาที
+            cityOffset: null
+        };
+        let lastFerryPhase = null;
+
         // --- Local Database Layer ---
         function loadDB() {
             try {
@@ -239,16 +309,25 @@
             } catch (e) {
                 characters = {};
             }
+            try {
+                const rawFerry = localStorage.getItem(FERRY_STORAGE_KEY);
+                if (rawFerry) ferryData = { ...ferryData, ...JSON.parse(rawFerry) };
+            } catch (e) {}
         }
 
         function saveDB() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(characters));
         }
 
+        function saveFerryDB() {
+            localStorage.setItem(FERRY_STORAGE_KEY, JSON.stringify(ferryData));
+        }
+
         // --- Initialization ---
         window.addEventListener('DOMContentLoaded', () => {
             loadDB();
             updateMuteUI();
+            updateFerryRouteButtons();
             buildEmojiPools();
             renderCards();
             setInterval(tick, 1000);
@@ -308,6 +387,151 @@
         function removeToast(id) {
             const el = document.getElementById(`toast_${id}`);
             if (el) el.remove();
+        }
+
+        // --- Ferry Logic ---
+        function switchFerryRoute(route) {
+            ferryData.activeRoute = route;
+            lastFerryPhase = null;
+            saveFerryDB();
+            updateFerryRouteButtons();
+            tickFerry();
+        }
+
+        function updateFerryRouteButtons() {
+            const isIsland = ferryData.activeRoute === 'island';
+            const btnI = document.getElementById('route_btn_island');
+            const btnC = document.getElementById('route_btn_city');
+
+            btnI.className = `px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${isIsland ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'}`;
+            btnC.className = `px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${!isIsland ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'}`;
+        }
+
+        function getSecOfDay(dateObj) {
+            return dateObj.getHours() * 3600 + dateObj.getMinutes() * 60 + dateObj.getSeconds();
+        }
+
+        function formatClockFromSec(totalSec) {
+            const s = ((Math.floor(totalSec) % 86400) + 86400) % 86400;
+            const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            return `${hh}:${mm}:${ss}`;
+        }
+
+        function formatMMSS(sec) {
+            const s = Math.max(0, Math.ceil(sec));
+            const mm = String(Math.floor(s / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            return `${mm}:${ss}`;
+        }
+
+        function quickSyncFerry(type) {
+            const nowSec = getSecOfDay(new Date());
+            // type === 'arrive' -> เพิ่งเทียบท่า (เหลือเวลาขึ้น 2 นาที = 120 วิ -> เรือออกอีก 120 วิ)
+            // type === 'depart' -> เพิ่งออกตอนนี้ (เรือออกวินาทีนี้)
+            const departSec = type === 'arrive' ? (nowSec + 120) : nowSec;
+            const offset = ((departSec % 600) + 600) % 600;
+
+            if (ferryData.activeRoute === 'island') ferryData.islandOffset = offset;
+            else ferryData.cityOffset = offset;
+
+            lastFerryPhase = null;
+            saveFerryDB();
+            tickFerry();
+        }
+
+        function openFerryModal() {
+            const isIsland = ferryData.activeRoute === 'island';
+            document.getElementById('ferry_modal_route_name').innerText = isIsland ? 'เกาะ → เมือง' : 'เมือง → เกาะ';
+            const offset = isIsland ? ferryData.islandOffset : ferryData.cityOffset;
+
+            if (offset !== null) {
+                const now = new Date();
+                const nowSec = getSecOfDay(now);
+                const elapsed = ((nowSec - offset) % 600 + 600) % 600;
+                const nextDepartSec = nowSec + (600 - elapsed);
+                document.getElementById('ferry_depart_input').value = formatClockFromSec(nextDepartSec);
+            } else {
+                document.getElementById('ferry_depart_input').value = '';
+            }
+            openModal('ferryModal');
+        }
+
+        function saveFerryManualTime() {
+            const val = document.getElementById('ferry_depart_input').value.trim();
+            const parts = val.split(':').map(Number);
+            if (parts.length < 2 || parts.some(isNaN)) {
+                alert('กรุณากรอกเวลาให้ถูกต้อง เช่น 10:04:18');
+                return;
+            }
+            const h = parts[0] || 0;
+            const m = parts[1] || 0;
+            const s = parts[2] || 0;
+            const totalSec = h * 3600 + m * 60 + s;
+            const offset = ((totalSec % 600) + 600) % 600;
+
+            if (ferryData.activeRoute === 'island') ferryData.islandOffset = offset;
+            else ferryData.cityOffset = offset;
+
+            lastFerryPhase = null;
+            saveFerryDB();
+            closeModal('ferryModal');
+            tickFerry();
+        }
+
+        function tickFerry() {
+            const isIsland = ferryData.activeRoute === 'island';
+            const offset = isIsland ? ferryData.islandOffset : ferryData.cityOffset;
+            const activeBox = document.getElementById('ferry_active_box');
+            const unsetBox = document.getElementById('ferry_unset_box');
+
+            if (offset === null) {
+                activeBox.classList.add('hidden');
+                unsetBox.classList.remove('hidden');
+                return false;
+            }
+
+            activeBox.classList.remove('hidden');
+            unsetBox.classList.add('hidden');
+
+            const now = new Date();
+            const nowSec = getSecOfDay(now);
+            const elapsed = ((nowSec - offset) % 600 + 600) % 600; // 0..599 (0..479 รอเรือ, 480..599 ขึ้นเรือ)
+            const badge = document.getElementById('ferry_badge');
+            const countdown = document.getElementById('ferry_countdown');
+            const info = document.getElementById('ferry_next_info');
+
+            let playFerrySound = false;
+
+            if (elapsed < 480) {
+                // ช่วงรอเรือ (8 นาที)
+                const secToArrive = 480 - elapsed;
+                const arriveClock = formatClockFromSec(nowSec + secToArrive);
+                badge.innerText = 'รอเรือ';
+                badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-300';
+                countdown.innerText = formatMMSS(secToArrive);
+                countdown.className = 'text-sm font-semibold tabular text-white';
+                info.innerText = `เทียบท่า ${arriveClock}`;
+                lastFerryPhase = 'wait';
+            } else {
+                // ช่วงขึ้นเรือ (2 นาที)
+                const secToDepart = 600 - elapsed;
+                const departClock = formatClockFromSec(nowSec + secToDepart);
+                badge.innerText = '🚢 ขึ้นเรือ';
+                badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md border border-emerald-500/40 bg-emerald-950/40 text-emerald-400';
+                countdown.innerText = formatMMSS(secToDepart);
+                countdown.className = 'text-sm font-semibold tabular text-emerald-400';
+                info.innerText = `ออก ${departClock}`;
+
+                if (lastFerryPhase === 'wait') {
+                    playFerrySound = true;
+                    showToast('ferry_arrive', '🚢 เรือเทียบท่าแล้ว!', `เส้นทาง ${isIsland ? 'เกาะ → เมือง' : 'เมือง → เกาะ'} ขึ้นเรือได้ 2 นาที (ออก ${departClock})`);
+                }
+                lastFerryPhase = 'board';
+            }
+
+            return playFerrySound;
         }
 
         // --- Time Helpers ---
@@ -441,7 +665,7 @@
         // --- Live Tick Loop (Every 1 Second) ---
         function tick() {
             const now = Date.now() / 1000;
-            let playAlert = false;
+            let playAlert = tickFerry();
 
             for (const id in characters) {
                 const char = characters[id];
